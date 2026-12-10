@@ -346,6 +346,8 @@ class Eden(Emulator):
             emudir = 'eden'
         elif emulator == 'eden-nightly':
             emudir = 'eden'
+        elif emulator == 'yuzu':
+            emudir = 'yuzu'
         else:
             emudir = emulator
 
@@ -498,6 +500,11 @@ class Eden(Emulator):
                 "qlaunch": True,
                 "use_rom": False,                                
             },
+            "yuzu_config.xci_config": {
+                "emulator": "yuzu-emu",
+                "qlaunch": False,
+                "use_rom": False,
+            },
         }
 
         rom_nameq = os.path.basename(rom)
@@ -639,7 +646,7 @@ class Eden(Emulator):
         yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\KeySeq\\default", "false")
         yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\KeySeq", "F11")
         yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\Controller_KeySeq\\default", "false")
-        yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\Controller_KeySeq", "Home+B")
+        yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\Controller_KeySeq", "Minus+B")
         yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\Context\\default", "true")
         yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\Context", "1")
 
