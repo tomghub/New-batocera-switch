@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 rom = sys.argv[sys.argv.index("-rom") + 1] if "-rom" in sys.argv else ""
 emulator_name = sys.argv[sys.argv.index("-emulator") + 1] if "-emulator" in sys.argv else ""
 
-YUZU_LIKE = {'eden-emu', 'citron-emu', 'eden-pgo', 'eden-nightly'}
+YUZU_LIKE = {'eden-emu', 'citron-emu', 'eden-pgo', 'eden-nightly', 'yuzu'}
 SWITCH_DEFAULTS = Path("/userdata/system/switch/configgen/configgen-defaults.yml")
 SWITCH_ARCH = Path("/userdata/system/switch/configgen/configgen-defaults-arch.yml")
 
