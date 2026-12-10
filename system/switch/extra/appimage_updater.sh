@@ -330,6 +330,11 @@ install_new_pack() {
 		grep -q 'switch\["ryujinx_config.xci_config"\]\.emulator=ryujinx-emu' "$BATOCERA_CONF" || \
 		echo 'switch["ryujinx_config.xci_config"].emulator=ryujinx-emu' >> "$BATOCERA_CONF"
 
+		grep -q 'switch\["yuzu_config.xci_config"\]\.core=yuzu-emu' "$BATOCERA_CONF" || \
+		echo 'switch["yuzu_config.xci_config"].core=yuzu-emu' >> "$BATOCERA_CONF"
+		grep -q 'switch\["yuzu_config.xci_config"\]\.emulator=yuzu-emu' "$BATOCERA_CONF" || \
+		echo 'switch["yuzu_config.xci_config"].emulator=yuzu-emu' >> "$BATOCERA_CONF"
+
 		# Préconfiguration langue FR si Batocera est en français
 		if [ "$batocera_language" = "fr_FR" ]; then
 			grep -q "^switch.region=" "$BATOCERA_CONF" || echo "switch.region=2" >> "$BATOCERA_CONF"
@@ -1024,23 +1029,23 @@ run_update() {
 GLOBAL_PERCENT=0
 
 (
-    install_new_pack
-    GLOBAL_PERCENT=20
+    #install_new_pack
+    #GLOBAL_PERCENT=20
 
     update_citron
-    GLOBAL_PERCENT=33
+    GLOBAL_PERCENT=20
 
     update_nightly
-    GLOBAL_PERCENT=53
+    GLOBAL_PERCENT=33
 
     update_eden
-    GLOBAL_PERCENT=68
+    GLOBAL_PERCENT=53
 
     update_eden_pgo
-    GLOBAL_PERCENT=83
+    GLOBAL_PERCENT=68
 
     update_ryujinx
-    GLOBAL_PERCENT=90
+    GLOBAL_PERCENT=84
 
 	update_citron
 	GLOBAL_PERCENT=100
