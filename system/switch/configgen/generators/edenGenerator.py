@@ -332,11 +332,13 @@ class EdenGenerator(Generator):
             emudir = 'eden'
         elif emulator == 'eden-nightly':
             emudir = 'eden'
+        elif emulator == 'yuzu':
+            emudir = 'yuzu'
         else:
             emudir = emulator
 
         sdlversion = 2
-        if emulator == 'citron-emu':
+        if emulator == 'citron-emu' or emulator == 'citronold-emu':
             sdlversion = 3
 
         #handles chmod so you just need to download yuzu.AppImage
@@ -474,6 +476,11 @@ class EdenGenerator(Generator):
                 "qlaunch": False,
                 "use_rom": False,
             },
+            "citronold_config.xci_config": {
+                "emulator": "citronold-emu",
+                "qlaunch": False,
+                "use_rom": False,
+            },
             "eden_config.xci_config": {
                 "emulator": "eden-emu",
                 "qlaunch": False,
@@ -482,6 +489,11 @@ class EdenGenerator(Generator):
             "eden_qlaunch.xci_config": {
                 "emulator": "eden-emu",
                 "qlaunch": True,
+                "use_rom": False,                                
+            },
+            "yuzu_config.xci_config": {
+                "emulator": "yuzu-emu",
+                "qlaunch": False,
                 "use_rom": False,                                
             },
         }
@@ -625,7 +637,7 @@ class EdenGenerator(Generator):
         yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\KeySeq\\default", "false")
         yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\KeySeq", "F11")
         yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\Controller_KeySeq\\default", "false")
-        yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\Controller_KeySeq", "Home+B")
+        yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\Controller_KeySeq", "Minus+B")
         yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\Context\\default", "true")
         yuzuConfig.set("UI", "Shortcuts\\Main%20Window\\Fullscreen\\Context", "1")
 
@@ -716,7 +728,7 @@ class EdenGenerator(Generator):
             yuzuConfig.set("Renderer", "aspect_ratio\\default", "true")
 
         # Graphical backend
-        if emulator == "citron-emu":
+        if emulator == "citron-emu" or emulator == "citronold-emu":
             yuzuConfig.set("Renderer", "backend", "0")
             yuzuConfig.set("Renderer", "backend\\default", "true")
         elif system.isOptSet('yuzu_backend'):
@@ -798,7 +810,7 @@ class EdenGenerator(Generator):
             yuzuConfig.set("Renderer", "fullscreen_mode", "1")
             yuzuConfig.set("Renderer", "fullscreen_mode\\default", "true")
 
-        if emulator == "citron-emu":
+        if emulator == "citron-emu" or emulator == "citronold-emu":
             # Resolution scaler
             if system.isOptSet('citron_resolution_scale'):
                 print ("Use Resolution Scale for Citron:",system.config["citron_resolution_scale"], file=sys.stderr)
