@@ -71,7 +71,8 @@ Voulez-vous mettre à jour les AppImages Switch ?
 • Eden
 • Eden PGO
 • Eden Nightly
-• Ryujinx" ;;
+• Ryujinx
+• Yuzu" ;;
         en:CONFIRM_TEXT) echo "
 Do you want to update Switch AppImages?
 
@@ -79,7 +80,8 @@ Do you want to update Switch AppImages?
 • Eden
 • Eden PGO
 • Eden Nightly
-• Ryujinx" ;;
+• Ryujinx
+• Yuzu" ;;
 
         fr:GAUGE_TITLE) echo "Mise à jour des AppImages Switch" ;;
         en:GAUGE_TITLE) echo "Updating Switch AppImages" ;;
@@ -988,6 +990,32 @@ update_ryujinx() {
     install_ryujinx_tarball "$RYUJINX_FALLBACK_URL" "$RYUJINX_FALLBACK_VERSION" "ryujinx-fallback.tar.gz"
 }
 
+update_yuzu() {
+    local appimage_url dest full_version
+
+    log "  "
+    log "  "
+    log "!!!!START Yuzu EA 4176 AppImage download (fixed version)!!!!"
+
+    # Version fixe
+    full_version="EA 4176"
+    # URL directe
+    appimage_url="https://gitgud.io/YuzuRemnant/youuuuu-zuuuu-ea-4176/-/raw/master/Linux-Yuzu-EA-4176.AppImage"
+
+    dest="$SWITCH_APPIMAGES/yuzu-emu.AppImage"
+
+    log "Fixed version: $full_version"
+    log "Downloading: $appimage_url"
+
+    if wget_step "$appimage_url" "$dest" "yuzu" && deploy_if_valid "$dest"; then
+        echo "STATUS_YUZU=OK" >> "$STATUS_FILE"
+        echo "YUZU_VERSION=$full_version" >> "$VERSIONS_FILE"
+    else
+        log "ERROR Yuzu: download or deploy failed"
+        echo "STATUS_YUZU=ERREUR" >> "$STATUS_FILE"
+    fi
+}
+
 # ===============================
 # RUN UPDATE
 # ===============================
@@ -1012,7 +1040,10 @@ GLOBAL_PERCENT=0
     GLOBAL_PERCENT=83
 
     update_ryujinx
-    GLOBAL_PERCENT=100
+    GLOBAL_PERCENT=90
+
+	update_citron
+	GLOBAL_PERCENT=100
 
 ) | dialog --backtitle "$BACKTITLE" \
            --title "$(tr GAUGE_TITLE)" \
@@ -1047,6 +1078,10 @@ GLOBAL_PERCENT=0
     [[ "$STATUS_RYUJINX" == "OK" ]] \
         && RYUJINX_LINE="Ryujinx        : OK ---->(${RYUJINX_VERSION})" \
         || RYUJINX_LINE="Ryujinx        : $(tr ERROR) Ryujinx $(tr ERROR_EMU)"
+
+	[[ "$STATUS_YUZU" == "OK" ]] \
+        && YUZU_LINE="Yuzu     : OK ---->(${YUZU_VERSION})" \
+        || YUZU_LINE="Yuzu     : $(tr ERROR) [YUZU SERVERS DOWN!!] yuzu-emu $(tr ERROR_EMU)"
     curl http://127.0.0.1:1234/reloadgames
     dialog --backtitle "$BACKTITLE" \
            --title "$(tr FINAL_TITLE)" \
