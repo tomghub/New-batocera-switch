@@ -1118,4 +1118,4 @@ class Eden(Emulator):
 
     @property
     def needs_mouse(self) -> bool:
-        return True
+        return False
