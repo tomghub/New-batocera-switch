@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Eden
+Comment=Eden
+Exec=/userdata/system/switch/extra/start_eden.sh
+Icon=/userdata/system/switch/extra/eden.png
+Terminal=false
+Categories=Game;batocera.linux;

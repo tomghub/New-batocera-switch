@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Eden PGO
+Comment=Eden PGO
+Exec=/userdata/system/switch/extra/start_edenpgo.sh
+Icon=/userdata/system/switch/extra/eden.png
+Terminal=false
+Categories=Game;batocera.linux;

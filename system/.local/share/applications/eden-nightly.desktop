@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Eden Nightly
+Comment=Eden Nightly
+Exec=/userdata/system/switch/extra/start_edennightly.sh
+Icon=/userdata/system/switch/extra/eden.png
+Terminal=false
+Categories=Game;batocera.linux;

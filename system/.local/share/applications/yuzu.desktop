@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Yuzu
+Comment=Yuzu
+Exec=/userdata/system/switch/extra/start_yuzu.sh
+Icon=/userdata/system/switch/extra/yuzu.png
+Terminal=false
+Categories=Game;batocera.linux;
