@@ -2,7 +2,7 @@
 
 For Batocera V42&+ only
 This version of the code requires a file system for userdata that supports symlinking (EXT4, BTRFS) and is for x86_64 only!!  
-This version integrates work from Foclabroc, DreamerCG and Spirit.  It does not include the bios keys.  
+This version integrates work from Foclabroc, DreamerCG and Spirit.  It does not include any firmware or bios keys.  
 
 ## EASY INSTALL
 From a terminal window, run the following:<br>
