@@ -38,7 +38,7 @@ from ctypes import create_string_buffer
 eslog = logging.getLogger(__name__)
 
 
-subprocess.run(["batocera-mouse", "show"], check=False)
+#subprocess.run(["batocera-mouse", "show"], check=False)
 
 try:
     # exécute le script et attend la fin
