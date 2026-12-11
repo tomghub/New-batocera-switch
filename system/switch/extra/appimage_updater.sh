@@ -3,15 +3,30 @@
 BACKTITLE="Foclabroc Switch AppImages Updater"
 WORK_DIR="/userdata/system/switch/appimages-updater-temp"
 FINAL_DIR="/userdata/system/switch/appimages"
-LOG_FILE="$WORK_DIR/update.log"
-VERSIONS_FILE="$WORK_DIR/versions.log"
+VERSIONS_FILE="$FINAL_DIR/versions.log"
+VERSIONS_NEW="$WORK_DIR/versions.new"
 STATUS_FILE="$WORK_DIR/status.log"
+LOG_FILE="$WORK_DIR/update.log"
 
+# Migration: Falls versions.log noch im alten Temp-Ordner lag, nach appimages/ holen
+[[ ! -f "$VERSIONS_FILE" && -f "$WORK_DIR/versions.log" ]] && cp "$WORK_DIR/versions.log" "$VERSIONS_FILE"
+
+# 1. Bestehende Versionen EINMALIG direkt in RAM-Variablen einlesen
+[[ -f "$VERSIONS_FILE" ]] && source "$VERSIONS_FILE"
+
+OLD_CITRON_ID="${CITRON_ID:-$CITRON_VERSION}"
+OLD_NIGHTLY_ID="${NIGHTLY_ID:-$NIGHTLY_VERSION}"
+OLD_EDEN_ID="${EDEN_ID:-$EDEN_VERSION}"
+OLD_EDEN_PGO_ID="${EDEN_PGO_ID:-$EDEN_PGO_VERSION}"
+OLD_RYUJINX_ID="${RYUJINX_ID:-$RYUJINX_VERSION}"
+OLD_YUZU_ID="${YUZU_ID:-$YUZU_VERSION}"
+
+# Temp-Verzeichnis für diesen Lauf initialisieren
 rm -rf "$WORK_DIR"
-mkdir -p "$WORK_DIR"
+mkdir -p "$WORK_DIR" "$FINAL_DIR"
 : > "$LOG_FILE"
-: > "$VERSIONS_FILE"
 : > "$STATUS_FILE"
+: > "$VERSIONS_NEW"
 
 log() {
     echo "[$(date '+%H:%M:%S')] $1" >> "$LOG_FILE"
@@ -26,7 +41,7 @@ run_step() {
     pid=$!
 
     while kill -0 "$pid" 2>/dev/null; do
-        printf 'XXX\n%s\nDownloading files…\n=======================\n \n-->[%s-emu]\n--> %s Download in progress...\nXXX\n' \
+        printf 'XXX\n%s\nChecking & downloading files…\n=======================\n \n-->[%s-emu]\n--> %s Working...\nXXX\n' \
             "$GLOBAL_PERCENT" "$label" "${spinner[$i]}"
         i=$(( (i + 1) % ${#spinner[@]} ))
         sleep 0.15
@@ -52,6 +67,13 @@ json_get() {
     printf '%s\n' "$1" | grep -Eo "\"$2\": *\"[^\"]+\"" | sed -E 's/.*"([^"]+)"$/\1/' | head -n1
 }
 
+# Reiner RAM-Vergleich: Ist die Version aktuell und die Datei vorhanden/gültig?
+is_current() {
+    local online_id="$1" old_id="$2" target="$3"
+    [[ -n "$online_id" && "$online_id" == "$old_id" && -f "$target" ]] || return 1
+    (( $(du -m "$target" | cut -f1) >= 20 )) || return 1
+}
+
 deploy_if_valid() {
     local src="$1"
     local name size_mb
@@ -71,13 +93,28 @@ deploy_if_valid() {
     return 0
 }
 
+# Prüft IMMER zuerst, ob die Version bereits aktuell ist.
+# Nur bei Änderungen oder fehlender Datei wird überhaupt geladen!
 fetch_and_deploy() {
-    local label="$1" url="$2" filename="$3" status_key="$4" ver_key="$5" ver_val="$6"
-    local dest="$WORK_DIR/$filename"
+    local label="$1" url="$2" filename="$3" status_key="$4" ver_key="$5" ver_val="$6" id_key="$7" online_id="$8" old_id="$9"
+    local target="$FINAL_DIR/$filename"
 
+    # 1. PRÜFUNG VORAB IM RAM: Bereits aktuell?
+    if is_current "$online_id" "$old_id" "$target"; then
+        log "$label is already up to date ($ver_val)"
+        echo "${status_key}=UP_TO_DATE" >> "$STATUS_FILE"
+        echo "${ver_key}=${ver_val}" >> "$VERSIONS_NEW"
+        echo "${id_key}=${online_id}" >> "$VERSIONS_NEW"
+        return 0
+    fi
+
+    # 2. DOWNLOAD NUR WENN NICHT AKTUELL:
+    log "Update required for $label (installed: ${old_id:-none}, online: $online_id)"
+    local dest="$WORK_DIR/$filename"
     if wget_step "$url" "$dest" "$label" && deploy_if_valid "$dest"; then
         echo "${status_key}=OK" >> "$STATUS_FILE"
-        [[ -n "$ver_key" ]] && echo "${ver_key}=${ver_val}" >> "$VERSIONS_FILE"
+        echo "${ver_key}=${ver_val}" >> "$VERSIONS_NEW"
+        echo "${id_key}=${online_id}" >> "$VERSIONS_NEW"
     else
         log "ERROR $label: download or deploy failed"
         echo "${status_key}=ERROR" >> "$STATUS_FILE"
@@ -90,7 +127,7 @@ fetch_and_deploy() {
 update_citron() {
     local tmp="$WORK_DIR/curl.tmp" assets_page appimage_path commit build_date version
 
-    log "START Citron AppImage update"
+    log "START Citron AppImage check"
     curl_step "citron" "$tmp" -Ls --connect-timeout 5 --max-time 15 \
         "https://github.com/NextendoNetwork/citron-nextendo/releases/expanded_assets/nightly-linux"
     assets_page=$(cat "$tmp" 2>/dev/null)
@@ -101,6 +138,7 @@ update_citron() {
 
     if [[ -z "$appimage_path" ]]; then
         log "ERROR Citron: AppImage asset not found"
+        rm -f "$tmp"
         echo "STATUS_CITRON=ERROR" >> "$STATUS_FILE"
         return
     fi
@@ -113,14 +151,15 @@ update_citron() {
     rm -f "$tmp"
 
     version="${build_date:-nightly-$commit}"
+
     fetch_and_deploy "citron" "https://github.com${appimage_path}" "citron-emu.AppImage" \
-        "STATUS_CITRON" "CITRON_VERSION" "$version"
+        "STATUS_CITRON" "CITRON_VERSION" "$version" "CITRON_ID" "$commit" "$OLD_CITRON_ID"
 }
 
 update_nightly() {
-    local tmp="$WORK_DIR/curl.tmp" json release base short raw date url
+    local tmp="$WORK_DIR/curl.tmp" json release base short raw date url version
 
-    log "START Eden Nightly AppImage update"
+    log "START Eden Nightly AppImage check"
     curl_step "eden-nightly" "$tmp" -fsL --connect-timeout 5 --max-time 15 "https://nightly.eden-emu.dev/latest/release.json"
     json=$(cat "$tmp" 2>/dev/null)
     rm -f "$tmp"
@@ -138,22 +177,17 @@ update_nightly() {
 
     raw=$(printf '%s\n' "$json" | grep -Eo '"name": *"Eden Nightly - [^"]+"' | sed -E 's/.*"Eden Nightly - ([^"]+)"$/\1/')
     date=$(date -d "$raw" +%Y-%m-%d 2>/dev/null)
+    version="${date:-$release}"
     url="${base}/${release}/Eden-Linux-${short}-amd64-gcc-standard.AppImage"
 
-    if ! curl_step "eden-nightly" /dev/null -fsLI --connect-timeout 5 --max-time 15 "$url"; then
-        log "ERROR Nightly: unreachable ($url)"
-        echo "STATUS_NIGHTLY=ERROR" >> "$STATUS_FILE"
-        return
-    fi
-
     fetch_and_deploy "eden-nightly" "$url" "eden-nightly.AppImage" \
-        "STATUS_NIGHTLY" "NIGHTLY_DATE" "${date:-$release}"
+        "STATUS_NIGHTLY" "NIGHTLY_DATE" "$version" "NIGHTLY_ID" "$release" "$OLD_NIGHTLY_ID"
 }
 
 update_eden() {
     local tmp="$WORK_DIR/curl.tmp" json release base url
 
-    log "START Eden AppImage update"
+    log "START Eden AppImage check"
     curl_step "eden" "$tmp" -fsL --connect-timeout 5 --max-time 15 "https://stable.eden-emu.dev/latest/release.json"
     json=$(cat "$tmp" 2>/dev/null)
     rm -f "$tmp"
@@ -168,22 +202,17 @@ update_eden() {
         return
     fi
 
+    CURRENT_EDEN_VER="$release"
     url="${base}/${release}/Eden-Linux-${release}-amd64-gcc-standard.AppImage"
-    if ! curl_step "eden" /dev/null -fsLI --connect-timeout 5 --max-time 15 "$url"; then
-        log "ERROR Eden: unreachable ($url)"
-        echo "STATUS_EDEN=ERROR" >> "$STATUS_FILE"
-        return
-    fi
 
-    fetch_and_deploy "eden" "$url" "eden-emu.AppImage" "STATUS_EDEN" "EDEN_VERSION" "$release"
+    fetch_and_deploy "eden" "$url" "eden-emu.AppImage" \
+        "STATUS_EDEN" "EDEN_VERSION" "$release" "EDEN_ID" "$release" "$OLD_EDEN_ID"
 }
 
 update_eden_pgo() {
-    local release url
+    local release="${CURRENT_EDEN_VER:-$OLD_EDEN_ID}" url
 
-    log "START Eden PGO AppImage update"
-    release=$(grep '^EDEN_VERSION=' "$VERSIONS_FILE" | cut -d= -f2)
-
+    log "START Eden PGO AppImage check"
     if [[ -z "$release" ]]; then
         log "ERROR Eden-PGO: Eden version missing"
         echo "STATUS_EDEN_PGO=ERROR" >> "$STATUS_FILE"
@@ -191,28 +220,41 @@ update_eden_pgo() {
     fi
 
     url="https://stable.eden-emu.dev/${release}/Eden-Linux-${release}-amd64-clang-pgo.AppImage"
-    if ! curl_step "eden-pgo" /dev/null -fsLI --connect-timeout 5 --max-time 15 "$url"; then
-        log "ERROR Eden-PGO: unreachable ($url)"
-        echo "STATUS_EDEN_PGO=ERROR" >> "$STATUS_FILE"
-        return
-    fi
 
-    fetch_and_deploy "eden-pgo" "$url" "eden-pgo.AppImage" "STATUS_EDEN_PGO" "EDEN_PGO_VERSION" "$release"
+    fetch_and_deploy "eden-pgo" "$url" "eden-pgo.AppImage" \
+        "STATUS_EDEN_PGO" "EDEN_PGO_VERSION" "$release" "EDEN_PGO_ID" "$release" "$OLD_EDEN_PGO_ID"
 }
 
 update_ryujinx() {
-    local tmp="$WORK_DIR/curl.tmp" html release url dest
+    local tmp="$WORK_DIR/curl.tmp" html release url dest target
 
-    log "START Ryujinx AppImage update"
+    log "START Ryujinx AppImage check"
     curl_step "ryujinx" "$tmp" -fsL --connect-timeout 5 --max-time 15 "https://git.ryujinx.app/Ryubing/Canary/releases"
     html=$(cat "$tmp" 2>/dev/null)
     rm -f "$tmp"
 
     release=$(printf '%s\n' "$html" | grep -oP 'releases/download/\K[0-9.]+' | head -n1)
+    if [[ -z "$release" ]]; then
+        log "ERROR Ryujinx: version parsing failed"
+        echo "STATUS_RYUJINX=ERROR" >> "$STATUS_FILE"
+        return
+    fi
+
+    # Vorab-Prüfung für Ryujinx
+    target="$FINAL_DIR/ryujinx-extracted/usr/bin/Ryujinx"
+    if is_current "$release" "$OLD_RYUJINX_ID" "$target"; then
+        log "Ryujinx is already up to date ($release)"
+        echo "STATUS_RYUJINX=UP_TO_DATE" >> "$STATUS_FILE"
+        echo "RYUJINX_VERSION=$release" >> "$VERSIONS_NEW"
+        echo "RYUJINX_ID=$release" >> "$VERSIONS_NEW"
+        return
+    fi
+
+    log "Update required for Ryujinx (installed: ${OLD_RYUJINX_ID:-none}, online: $release)"
     url="https://git.ryujinx.app/Ryubing/Canary/releases/download/${release}/ryujinx-canary-${release}-x64.AppImage"
     dest="$WORK_DIR/ryujinx-emu.AppImage"
 
-    if [[ -n "$release" ]] && wget_step "$url" "$dest" "ryujinx-emu" && deploy_if_valid "$dest"; then
+    if wget_step "$url" "$dest" "ryujinx-emu" && deploy_if_valid "$dest"; then
         cd "$FINAL_DIR" || { echo "STATUS_RYUJINX=ERROR" >> "$STATUS_FILE"; return; }
         rm -rf ryujinx-extracted
         ./ryujinx-emu.AppImage --appimage-extract 2>>"$LOG_FILE"
@@ -226,7 +268,8 @@ update_ryujinx() {
         fi
         chmod +x /userdata/system/switch/extra/ryu_wrapper 2>/dev/null
         echo "STATUS_RYUJINX=OK" >> "$STATUS_FILE"
-        echo "RYUJINX_VERSION=$release" >> "$VERSIONS_FILE"
+        echo "RYUJINX_VERSION=$release" >> "$VERSIONS_NEW"
+        echo "RYUJINX_ID=$release" >> "$VERSIONS_NEW"
     else
         log "ERROR Ryujinx: download or deploy failed"
         echo "STATUS_RYUJINX=ERROR" >> "$STATUS_FILE"
@@ -234,19 +277,19 @@ update_ryujinx() {
 }
 
 update_yuzu() {
-    log "START Yuzu EA 4176 AppImage download"
+    log "START Yuzu EA 4176 AppImage check"
     fetch_and_deploy "yuzu" \
         "https://gitgud.io/YuzuRemnant/youuuuu-zuuuu-ea-4176/-/raw/master/Linux-Yuzu-EA-4176.AppImage" \
-        "yuzu-emu.AppImage" "STATUS_YUZU" "YUZU_VERSION" "EA 4176"
+        "yuzu-emu.AppImage" "STATUS_YUZU" "YUZU_VERSION" "EA 4176" "YUZU_ID" "EA 4176" "$OLD_YUZU_ID"
 }
 
 fmt_line() {
     local label="$1" status="$2" ok_ver="$3" err_msg="$4"
-    if [[ "$status" == "OK" ]]; then
-        printf '%-14s : OK ---->(%s)' "$label" "$ok_ver"
-    else
-        printf '%-14s : ERROR %s' "$label" "$err_msg"
-    fi
+    case "$status" in
+        OK)         printf '%-14s : UPDATED ---->(%s)' "$label" "$ok_ver" ;;
+        UP_TO_DATE) printf '%-14s : UP TO DATE ->(%s)' "$label" "$ok_ver" ;;
+        *)          printf '%-14s : ERROR %s' "$label" "$err_msg" ;;
+    esac
 }
 
 # ===============================
@@ -255,23 +298,24 @@ fmt_line() {
 run_update() {
     GLOBAL_PERCENT=0
     (
-        install_windowrules; GLOBAL_PERCENT=15
-        update_citron;       GLOBAL_PERCENT=30
-        update_nightly;      GLOBAL_PERCENT=45
-        update_eden;         GLOBAL_PERCENT=60
-        update_eden_pgo;     GLOBAL_PERCENT=75
-        update_ryujinx;      GLOBAL_PERCENT=90
-        update_yuzu;         GLOBAL_PERCENT=100
+        update_citron;   GLOBAL_PERCENT=17
+        update_nightly;  GLOBAL_PERCENT=34
+        update_eden;     GLOBAL_PERCENT=50
+        update_eden_pgo; GLOBAL_PERCENT=67
+        update_ryujinx;  GLOBAL_PERCENT=84
+        update_yuzu;     GLOBAL_PERCENT=100
     ) | dialog --backtitle "$BACKTITLE" \
                --title "Updating Switch AppImages" \
-               --gauge "\nDownloading files…" 12 60 0
+               --gauge "\nChecking & downloading files…" 12 60 0
 
+    # Status & Versions für die Anzeige auswerten
     set -a
     source "$STATUS_FILE"
-    source "$VERSIONS_FILE"
+    source "$VERSIONS_NEW"
     set +a
 
-    [[ "$STATUS_SYS" == "OK" ]] && SYS_LINE="System files   : OK" || SYS_LINE="System files   : Update failed"
+    # Neue Versionen dauerhaft direkt in /userdata/system/switch/appimages/versions.log speichern
+    [[ -s "$VERSIONS_NEW" ]] && mv -f "$VERSIONS_NEW" "$VERSIONS_FILE"
 
     curl -s --max-time 2 http://127.0.0.1:1234/reloadgames >/dev/null 2>&1 || true
 
@@ -283,8 +327,6 @@ run_update() {
 
 Update Result :
 
-$SYS_LINE
-
 $(fmt_line "Citron-Neo"   "$STATUS_CITRON"   "$CITRON_VERSION"   "[CITRON SERVERS DOWN!!] citron-emu NOT UPDATED")
 $(fmt_line "Eden-Nightly" "$STATUS_NIGHTLY"  "$NIGHTLY_DATE"     "eden-nightly NOT UPDATED")
 $(fmt_line "Eden"         "$STATUS_EDEN"     "$EDEN_VERSION"     "eden-emu NOT UPDATED")
@@ -294,7 +336,7 @@ $(fmt_line "Yuzu"         "$STATUS_YUZU"     "$YUZU_VERSION"     "[YUZU SERVERS 
 
 Logs : $LOG_FILE
 EOF
-)" 19 72
+)" 17 72
 
     clear
     exit 0
