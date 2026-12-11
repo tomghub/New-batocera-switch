@@ -85,67 +85,6 @@ fetch_and_deploy() {
 }
 
 # ===============================
-# WINDOW RULES
-# ===============================
-install_windowrules() {
-    log "Starting installing window rules"
-
-    local SERVICE_FILE="/userdata/system/services/custom_service"
-    local RULES_SCRIPT="/userdata/system/switch/extra/windowrules.sh"
-    local XMLSTARLET="/userdata/system/switch/extra/xmlstarlet"
-    local ARCH_LEVEL
-
-    [[ -f "$XMLSTARLET" ]] && chmod +x "$XMLSTARLET"
-    ARCH_LEVEL=$(batocera-info | awk '/^Board:/ {print $2}')
-
-    if [[ "$ARCH_LEVEL" == "x86-64-v3" ]]; then
-        mkdir -p /userdata/system/switch/extra /userdata/system/services
-
-        cat <<'EOF' > "$RULES_SCRIPT"
-#!/bin/bash
-RC_XML="/userdata/system/.config/labwc/rc.xml"
-XMLSTARLET="/userdata/system/switch/extra/xmlstarlet"
-
-[ -f "$RC_XML" ] || /etc/init.d/S14labwc start
-
-if [ -f "$RC_XML" ] && [ -x "$XMLSTARLET" ] && ! grep -qF 'identifier="*citron*"' "$RC_XML"; then
-    "$XMLSTARLET" ed -L \
-        -s "/labwc_config/windowRules" -t elem -n "windowRule" -v "" \
-        -s "/labwc_config/windowRules/windowRule[last()]" -t attr -n "identifier" -v "*citron*" \
-        -s "/labwc_config/windowRules/windowRule[last()]" -t attr -n "serverDecoration" -v "yes" \
-        "$RC_XML"
-
-    LABWC_PID=$(pgrep -o -x labwc)
-    [ -n "$LABWC_PID" ] && LABWC_PID="$LABWC_PID" labwc --reconfigure
-fi
-EOF
-        chmod +x "$RULES_SCRIPT"
-        [[ -f "$SERVICE_FILE" ]] || echo '#!/bin/bash' > "$SERVICE_FILE"
-
-        if grep -qF "# >>> FOCLABROC LABWC WINDOW RULES >>>" "$SERVICE_FILE" && \
-           grep -qF "# <<< FOCLABROC LABWC WINDOW RULES <<<" "$SERVICE_FILE"; then
-            sed -i '/# >>> FOCLABROC LABWC WINDOW RULES >>>/,/# <<< FOCLABROC LABWC WINDOW RULES <<</d' "$SERVICE_FILE"
-        fi
-
-        grep -qF "$RULES_SCRIPT" "$SERVICE_FILE" || \
-            printf '\n[ -x %s ] && %s\n' "$RULES_SCRIPT" "$RULES_SCRIPT" >> "$SERVICE_FILE"
-
-        chmod +x "$SERVICE_FILE"
-        batocera-services enable custom_service
-        "$RULES_SCRIPT"
-    else
-        log "Architecture ${ARCH_LEVEL:-unknown} — windowrules.sh skipped"
-        rm -f "$RULES_SCRIPT"
-        if [[ -f "$SERVICE_FILE" ]]; then
-            sed -i "\|$RULES_SCRIPT|d" "$SERVICE_FILE"
-            [[ -z "$(grep -vE '^\s*#!/bin/bash\s*$|^\s*$' "$SERVICE_FILE")" ]] && rm -f "$SERVICE_FILE"
-        fi
-    fi
-
-    echo "STATUS_SYS=OK" >> "$STATUS_FILE"
-}
-
-# ===============================
 # EMULATOR UPDATES
 # ===============================
 update_citron() {
