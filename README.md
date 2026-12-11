@@ -24,8 +24,8 @@ From a terminal window, run the following:<br>
 - **Shortened & English-only:** Removed language selection, redundant system-pack downloads, and the separate firmware menu; unified download/progress helpers.
 - **Added Yuzu EA 4176:** Re-added `update_yuzu()` (direct download from `gitgud.io`) and fixed the update loop & result summary.
 - **Updated Citron & simplified Ryujinx:** Switched Citron to GitHub (`NextendoNetwork/citron-nextendo`) and removed Ryujinx fallback/Steam Deck tarballs in favor of direct Ryubing Canary AppImage extraction.
-- **Lightweight `labwc` rules:** Uses a minimal `windowrules.sh` script on `x86-64-v3` instead of an inline `custom_service` block.
+- **removed `labwc` rules:** Not neccessary for starting applications in F1, keeping code clean.
 
 ### Launcher & Desktop (`F1`) Support
 - **Batocera v44/v45 (`batocera-launch`) ready:** `switch/launch/run.py` automatically switches between `batocera-launch` (v44+) and `configgen` (< v44), using shared helpers/defaults from `configgen/`.
-- **Clean `F1` start scripts (`start_*.sh`):** Enforces `XDG_CONFIG_HOME` & `XDG_DATA_HOME=/userdata/system/configs` (plus `LD_LIBRARY_PATH`, `.NET` flags, and `ryu_wrapper` for Ryujinx) so desktop launches share the same saves, keys, and configs as EmulationStation.
+- **`F1` application start scripts (`start_*.sh`):** Fallback to classic F1 applications as Standard in Batocera
