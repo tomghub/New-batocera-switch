@@ -15,15 +15,14 @@ From a terminal window, run the following:<br>
 - **Direct streaming install (`curl | tar`):** Pulls directly from `tomghub/New-batocera-switch` via `/tmp` without creating `.zip` archives on `/userdata/`.
 - **Removed large ZIP bundles:** Dropped the 600 MB firmware/AppImage pack and redundant `Backup_Switch_save_mods_*.zip` archive creation.
 - **Safe save & mod merging:**
-  - Automatically merges existing **Yuzu / Eden / Citron** saves (`nand/user/save`) and mods (`load`) across `configs/`, `saves/`, and `.local/share/` using symlink detection (`readlink -f`) and newest-timestamp conflict resolution (older saves are backed up to `_merge_backup_*`).
-  - Preserves `/userdata/bios/switch/`, existing `batocera.conf` Switch settings, and Ryujinx saves (`imkvdb.arc`).
-  - Sets up symlinks (`eden`, `citron`, `yuzu-emu` -> `configs/yuzu` -> `/userdata/saves/switch/`) **after** merging.
+  - Automatically merges existing saves (`nand/user/save`) and mods (`load`) across `configs/`, `saves/`, and `.local/share/` using symlink detection (`readlink -f`) and newest-timestamp conflict resolution (older conflicts are backed up to `_merge_backup_*`).
+  - Preserves `/userdata/bios/`, existing `batocera.conf` settings, and separate save databases (`imkvdb.arc`).
+  - Links shared config and save directories into `/userdata/saves/` **after** merging.
 - **Removed `.xci_config` apps:** Dropped `.xci_config` entries from `batocera.conf` and `roms/switch/gamelist.xml` (only the Ports updater entry remains).
 
 ### AppImage Updater (`appimage_updater.sh`)
 - **Shortened & English-only:** Removed language selection, redundant system-pack downloads, and the separate firmware menu; unified download/progress helpers.
-- **Added Yuzu EA 4176:** Re-added `update_yuzu()` (direct download from `gitgud.io`) and fixed the update loop & result summary.
-- **Updated Citron & simplified Ryujinx:** Switched Citron to GitHub (`NextendoNetwork/citron-nextendo`) and removed Ryujinx fallback/Steam Deck tarballs in favor of direct Ryubing Canary AppImage extraction.
+- **Updated emulator downloads:** Added direct AppImage support for legacy builds, switched sources to GitHub releases where applicable, and removed external fallback/device-specific tarballs in favor of direct AppImage extraction.
 - **removed `labwc` rules:** Not neccessary for starting applications in F1, keeping code clean.
 
 ### Launcher & Desktop (`F1`) Support
