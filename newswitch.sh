@@ -301,11 +301,16 @@ install_new_pack() {
     for sub in system roms bios saves; do
         [[ -d "$root_dir/$sub" ]] && cp -r "$root_dir/$sub" /userdata/
     done
-    rm -rf "$extract_dir" /userdata/system/switch/configgen/compat
+    rm -rf "$extract_dir"
 
     [[ -f "$LOCAL_UPDATER" ]] && chmod +x "$LOCAL_UPDATER"
     chmod +x "/userdata/roms/ports/Switch AppImages Updater.sh" 2>/dev/null
 
+    #remove switch xci settings in batocera.conf
+    [[ -f /userdata/system/batocera.conf ]] && \
+    sed -i '/^switch\[[^]]*\.xci_config/d' /userdata/system/batocera.conf       
+
+    #adds switch.bezel
     local bconf="/userdata/system/batocera.conf"
     if [[ -f "$bconf" ]]; then
         grep -q '^switch\.bezel=' "$bconf" || echo 'switch.bezel=none' >> "$bconf"
