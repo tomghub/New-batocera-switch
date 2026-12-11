@@ -305,6 +305,7 @@ install_new_pack() {
 
     [[ -f "$LOCAL_UPDATER" ]] && chmod +x "$LOCAL_UPDATER"
     chmod +x "/userdata/roms/ports/Switch AppImages Updater.sh" 2>/dev/null
+    chmod +x "/userdata/system/switch/extra/start_*.sh" 2>/dev/null
 
     #remove switch xci settings in batocera.conf
     [[ -f /userdata/system/batocera.conf ]] && \
