@@ -146,7 +146,7 @@ update_citron() {
     # 1. Auf v3-Systemen bevorzugt nach dem v3-Build suchen
     if (( IS_V3 )); then
         appimage_path=$(printf '%s\n' "$tag_page" \
-            | grep -Eo '/Citron-NEO/CI/releases/download/nightly-linux/Citron[^"'\'' >]+64-v3\.AppImage' \
+            | grep -Eo '/Citron-NEO/CI/releases/download/nightly-linux/Citron[^"'\'' >]+v3\.AppImage' \
             | head -n1)
     else
         appimage_path=$(printf '%s\n' "$tag_page" \
@@ -318,7 +318,7 @@ update_yuzu() {
     # 2. Download nur wenn Datei fehlt oder Checksumme nicht stimmte
     fetch_and_deploy "yuzu" \
         "https://gitgud.io/YuzuRemnant/youuuuu-zuuuu-ea-4176/-/raw/master/Linux-Yuzu-EA-4176.AppImage" \
-        "yuzu-emu.AppImage" "STATUS_YUZU" "YUZU_VERSI
+        "yuzu-emu.AppImage" "STATUS_YUZU" "YUZU_VERSION" "EA 4176" "YUZU ID" "EA 4176" "$OLD_YUZU_ID"
 }
 
 fmt_line() {
