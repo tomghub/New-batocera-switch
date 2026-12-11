@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Ryujinx
+Comment=Ryujinx
+Exec=/userdata/system/switch/extra/ryujinx.sh
+Icon=/userdata/system/switch/extra/ryujinx.png
+Terminal=false
+Categories=Game;batocera.linux;
+PrefersNonDefaultGPU=true
