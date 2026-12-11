@@ -8,6 +8,10 @@ VERSIONS_NEW="$WORK_DIR/versions.new"
 STATUS_FILE="$WORK_DIR/status.log"
 LOG_FILE="$WORK_DIR/update.log"
 
+# Batocera V3?
+IS_V3=0
+[[ "$(batocera-info 2>/dev/null | awk '/^Board:/ {print $2}')" == "x86-64-v3" ]] && IS_V3=1
+
 # Migration: Falls versions.log noch im alten Temp-Ordner lag, nach appimages/ holen
 [[ ! -f "$VERSIONS_FILE" && -f "$WORK_DIR/versions.log" ]] && cp "$WORK_DIR/versions.log" "$VERSIONS_FILE"
 
@@ -125,34 +129,50 @@ fetch_and_deploy() {
 # EMULATOR UPDATES
 # ===============================
 update_citron() {
-    local tmp="$WORK_DIR/curl.tmp" assets_page appimage_path commit build_date version
+    local tmp="$WORK_DIR/curl.tmp" tag_page appimage_path file_name commit build_date version appimage_url
 
-    log "START Citron AppImage check"
-    curl_step "citron" "$tmp" -Ls --connect-timeout 5 --max-time 15 \
-        "https://github.com/NextendoNetwork/citron-nextendo/releases/expanded_assets/nightly-linux"
-    assets_page=$(cat "$tmp" 2>/dev/null)
+    log "START Citron AppImage check (x86-64-v3: $IS_V3)"
 
-    appimage_path=$(printf '%s\n' "$assets_page" \
-        | grep -Eo '/NextendoNetwork/citron-nextendo/releases/download/nightly-linux/citron_nightly-[0-9a-f]+-linux-x86_64_v3\.AppImage' \
-        | head -n1)
-
-    if [[ -z "$appimage_path" ]]; then
-        log "ERROR Citron: AppImage asset not found"
+    if ! curl_step "citron" "$tmp" -fsL --connect-timeout 5 --max-time 15 \
+        "https://git.mythrax-rs.org/Citron-NEO/CI/releases/tag/nightly-linux"; then
+        log "ERROR Citron: unable to reach release page"
         rm -f "$tmp"
         echo "STATUS_CITRON=ERROR" >> "$STATUS_FILE"
         return
     fi
-
-    commit=$(echo "${appimage_path##*/}" | sed -E 's/^citron_nightly-([0-9a-f]+)-linux.*/\1/')
-
-    curl_step "citron" "$tmp" -Ls --connect-timeout 5 --max-time 15 \
-        "https://github.com/NextendoNetwork/citron-nextendo/releases/tag/nightly-linux"
-    build_date=$(grep -Eo 'Date: [0-9]{4}-[0-9]{2}-[0-9]{2}' "$tmp" 2>/dev/null | head -n1 | sed 's/Date: //')
+    tag_page=$(cat "$tmp" 2>/dev/null)
     rm -f "$tmp"
+
+    # 1. Auf v3-Systemen bevorzugt nach dem v3-Build suchen
+    if (( IS_V3 )); then
+        appimage_path=$(printf '%s\n' "$tag_page" \
+            | grep -Eo '/Citron-NEO/CI/releases/download/nightly-linux/Citron[^"'\'' >]+64-v3\.AppImage' \
+            | head -n1)
+    else
+        appimage_path=$(printf '%s\n' "$tag_page" \
+            | grep -Eo '/Citron-NEO/CI/releases/download/nightly-linux/Citron[^"'\'' >]+x86_64\.AppImage' \
+            | head -n1)
+    fi
+
+    if [[ -z "$appimage_path" ]]; then
+        log "ERROR Citron: No compatible AppImage found (v3: $IS_V3)"
+        echo "STATUS_CITRON=ERROR" >> "$STATUS_FILE"
+        return
+    fi
+
+    appimage_url="https://git.mythrax-rs.org${appimage_path}"
+    file_name="${appimage_url##*/}"
+
+    commit=$(echo "$file_name" | sed -E 's/^citron_nightly-([0-9a-f]+)-linux.*/\1/')
+    [[ "$commit" == "$file_name" ]] && commit=$(echo "$file_name" | grep -Eo '[0-9a-f]{7,40}' | head -n1)
+    [[ -z "$commit" ]] && commit="$file_name"
+
+    build_date=$(printf '%s\n' "$tag_page" | grep -Eo 'Date: [0-9]{4}-[0-9]{2}-[0-9]{2}' | head -n1 | sed 's/Date: //')
+    [[ -z "$build_date" ]] && build_date=$(printf '%s\n' "$tag_page" | grep -Eo '[0-9]{4}-[0-9]{2}-[0-9]{2}' | head -n1)
 
     version="${build_date:-nightly-$commit}"
 
-    fetch_and_deploy "citron" "https://github.com${appimage_path}" "citron-emu.AppImage" \
+    fetch_and_deploy "citron" "$appimage_url" "citron-emu.AppImage" \
         "STATUS_CITRON" "CITRON_VERSION" "$version" "CITRON_ID" "$commit" "$OLD_CITRON_ID"
 }
 
@@ -278,9 +298,27 @@ update_ryujinx() {
 
 update_yuzu() {
     log "START Yuzu EA 4176 AppImage check"
+    local target="$FINAL_DIR/yuzu-emu.AppImage"
+    local expected_md5="9f20b0e6bacd2eb9723637d078d463eb"
+
+    # 1. Lokale Datei per Prüfsumme verifizieren
+    if [[ -f "$target" ]]; then
+        local current_md5
+        current_md5=$(md5sum "$target" 2>/dev/null | awk '{print $1}')
+        if [[ "$current_md5" == "$expected_md5" ]]; then
+            log "Yuzu verified via MD5 checksum (EA 4176)"
+            echo "STATUS_YUZU=UP_TO_DATE" >> "$STATUS_FILE"
+            echo "YUZU_VERSION=EA 4176" >> "$VERSIONS_NEW"
+            echo "YUZU_ID=EA 4176" >> "$VERSIONS_NEW"
+            return
+        fi
+        log "Yuzu checksum mismatch or corrupted – re-downloading"
+    fi
+
+    # 2. Download nur wenn Datei fehlt oder Checksumme nicht stimmte
     fetch_and_deploy "yuzu" \
         "https://gitgud.io/YuzuRemnant/youuuuu-zuuuu-ea-4176/-/raw/master/Linux-Yuzu-EA-4176.AppImage" \
-        "yuzu-emu.AppImage" "STATUS_YUZU" "YUZU_VERSION" "EA 4176" "YUZU_ID" "EA 4176" "$OLD_YUZU_ID"
+        "yuzu-emu.AppImage" "STATUS_YUZU" "YUZU_VERSI
 }
 
 fmt_line() {
