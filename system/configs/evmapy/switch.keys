@@ -14,7 +14,7 @@
                 "r3"
             ],
             "type": "key",
-            "target": ["KEY_F11"]",
+            "target": ["KEY_F11"],
             "description": "Toggle Fullscreen"
         }
     ]
