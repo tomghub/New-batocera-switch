@@ -261,7 +261,7 @@ update_ryujinx() {
     fi
 
     # Vorab-Prüfung für Ryujinx
-    target="$FINAL_DIR/ryujinx-extracted/usr/bin/Ryujinx"
+    target="$FINAL_DIR/ryujinx-extracted/usr/lib/Ryujinx"
     if is_current "$release" "$OLD_RYUJINX_ID" "$target"; then
         log "Ryujinx is already up to date ($release)"
         echo "STATUS_RYUJINX=UP_TO_DATE" >> "$STATUS_FILE"
