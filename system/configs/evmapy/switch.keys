@@ -6,18 +6,16 @@
                 "start"
             ],
             "type": "exec",
-            "target": ["batocera-mouse hide && killall Ryujinx.AppImage Ryujinx ryujinx-emu.AppImage eden eden-emu.Appimage citron citron-emu.Appimage 2>/dev/null"]
+            "target": ["batocera-mouse hide && killall Ryujinx.AppImage Ryujinx ryujinx-emu.AppImage eden eden-emu.Appimage eden-nightly.AppImage eden-pgo.AppImage citron citron-emu.Appimage yuzu yuzu-emu.AppImage 2>/dev/null"]
         },
         {
-            "trigger": ["start"],
+            "trigger": [
+                "hotkey",
+                "r3"
+            ],
             "type": "key",
-            "target": ["KEY_ENTER"],
-            "description": "Press enter"
-        },
-        {
-            "trigger": "r3",
-            "type": "key",
-            "target": "BTN_RIGHT"
+            "target": ["KEY_F11"]",
+            "description": "Toggle Fullscreen"
         }
     ]
 }
