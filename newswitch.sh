@@ -270,6 +270,15 @@ cleanup_obsolete() {
     done
     rm -rf /userdata/roms/ports/update*yuzu*.sh 2>/dev/null
 
+    #remove app starters from gamelist.xml
+    local gl_switch="/userdata/roms/switch/gamelist.xml"
+    if [[ -f "$gl_switch" ]] && command -v xmlstarlet >/dev/null 2>&1; then
+        for old in ./ryujinx_config.xci_config ./eden_config.xci_config ./citron_config.xci_config ./eden_qlaunch.xci_config; do
+        xmlstarlet ed -L -d "/gameList/game[path='$old']" "$gl_switch" 2>/dev/null
+    done
+    fi
+    
+    #remove obsolete entry in custom.sh
     local custom="/userdata/system/custom.sh"
     [[ -f "$custom" ]] && sed -i '\|/userdata/system/switch/extra/batocera-switch-startup|d' "$custom"
 }
@@ -299,14 +308,19 @@ install_new_pack() {
 
     local sub
     for sub in system roms bios saves; do
-        [[ -d "$root_dir/$sub" ]] && cp -r "$root_dir/$sub" /userdata/
+        [[ -d "$root_dir/$sub" ]] && cp -a "$root_dir/$sub" /userdata/
     done
     rm -rf "$extract_dir"
 
     [[ -f "$LOCAL_UPDATER" ]] && chmod +x "$LOCAL_UPDATER"
-    chmod +x "/userdata/roms/ports/Switch AppImages Updater.sh" 2>/dev/null
-    chmod +x "/userdata/system/switch/extra/start_*.sh" 2>/dev/null
+    
+    chmod +x /userdata/roms/ports/Switch AppImages Updater.sh \
+    /userdata/system/switch/extra/ryu_wrapper \
+    /userdata/system/switch/extra/xdgfix/xdg-open \
+    /userdata/system/switch/configgen/generators/*.sh \
+    /userdata/system/switch/extra/start_*.sh 2>/dev/null
 
+         
     #remove switch xci settings in batocera.conf
     [[ -f /userdata/system/batocera.conf ]] && \
     sed -i '/^switch\[[^]]*\.xci_config/d' /userdata/system/batocera.conf       
