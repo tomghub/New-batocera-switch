@@ -410,7 +410,7 @@ class Ryujinx(Emulator):
         if rom_nameq == 'ryujinx_config.xci_config':
             commandArray = [ryujinx_wrapper, ryujinx_extracted]
         else:
-            commandArray = [ryujinx_wrapper, ryujinx_extracted, rom]
+            commandArray = [ryujinx_wrapper, ryujinx_extracted, "--fullscreen", rom]
 
         return Command(args=commandArray, env=environment)
 
@@ -482,6 +482,7 @@ class Ryujinx(Emulator):
             # data['fullscreen_mode'] = bool(int(config["fullscreen_mode"]))
         # else:
             # data['fullscreen_mode'] = bool(1)
+        data['start_fullscreen'] = True
 
         # # Hide Cursor Mouse
         # data['hide_cursor'] = bool(2)
