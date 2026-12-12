@@ -20,7 +20,7 @@ From a terminal window, run the following:<br>
   - Links shared config and save directories into `/userdata/saves/` **after** merging.
 - **Removed `.xci_config` apps:** Dropped `.xci_config` entries from `batocera.conf` and `roms/switch/gamelist.xml` (only the Ports updater entry remains).
 - **Fullscreen toggle on controller:** Home+R3 on controller maps to F11 for fullscreen
-- - **Mouse toggle on controller:** Home+L3 on controller maps to F11 for fullscreen
+- **Mouse toggle on controller:** Home+L3 on controller maps to F11 for fullscreen
 
 ### AppImage Updater (`appimage_updater.sh`)
 - **Shortened & English-only:** Removed language selection, redundant system-pack downloads, and the separate firmware menu; unified download/progress helpers.
