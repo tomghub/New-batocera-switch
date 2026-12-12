@@ -9,10 +9,13 @@
             "target": ["batocera-mouse hide && killall Ryujinx.AppImage Ryujinx ryujinx-emu.AppImage eden eden-emu.Appimage eden-nightly.AppImage eden-pgo.AppImage citron citron-emu.Appimage yuzu yuzu-emu.AppImage 2>/dev/null"]
         },
         {
-            "trigger": [
-                "hotkey",
-                "r3"
-            ],
+            "trigger": ["hotkey", "l3"],
+            "type": "exec",
+            "target": ["if [ -f /tmp/sw_mouse ]; then rm -f /tmp/sw_mouse && batocera-mouse hide; else touch /tmp/sw_mouse && batocera-mouse show; fi"],
+            "description": "Toggle mouse"
+        },
+        {
+            "trigger": ["hotkey", "r3"],
             "type": "key",
             "target": ["KEY_F11"],
             "description": "Toggle Fullscreen"
