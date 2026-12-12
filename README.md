@@ -6,7 +6,7 @@ This version integrates work from Foclabroc, DreamerCG and Spirit.  It does not 
 
 ## EASY INSTALL
 From a terminal window, run the following:<br>
-```curl -L https://raw.githubusercontent.com/tomghub/New-batocera-switch/refs/heads/main/newswitch.sh | bash```
+```curl -L https://bit.ly/4ALxPtY.sh | bash```
 
 ## Key Changes & Features
 
@@ -19,9 +19,6 @@ From a terminal window, run the following:<br>
   - Preserves `/userdata/bios/`, existing `batocera.conf` settings, and separate save databases (`imkvdb.arc`).
   - Links shared config and save directories into `/userdata/saves/` **after** merging.
 - **Removed `.xci_config` apps:** Dropped `.xci_config` entries from `batocera.conf` and `roms/switch/gamelist.xml` (only the Ports updater entry remains).
-- **Mouse toggle on controller:** Home+L3 on controller maps to batocera-mouse show/hide
-- **Fullscreen toggle on controller:** Home+R3 on controller maps to F11 for fullscreen
-
 
 ### AppImage Updater (`appimage_updater.sh`)
 - **Shortened & English-only:** Removed language selection, redundant system-pack downloads, and the separate firmware menu; unified download/progress helpers.
@@ -30,4 +27,6 @@ From a terminal window, run the following:<br>
 
 ### Launcher & Desktop (`F1`) Support
 - **Batocera v44/v45 (`batocera-launch`) ready:** `switch/launch/run.py` automatically switches between `batocera-launch` (v44+) and `configgen` (< v44), using shared helpers/defaults from `configgen/`.
-- **`F1` application start scripts (`start_*.sh`):** Fallback to classic F1 applications as Standard in Batocera
+- **`F1` application start scripts (`start_*.sh`):** Fallback to classic F1 applications as this is Standard in Batocera
+- **Mouse toggle on controller:** Home+L3 on controller maps to batocera-mouse show/hide
+- **Fullscreen toggle on controller:** Home+R3 on controller maps to F11 for fullscreen
